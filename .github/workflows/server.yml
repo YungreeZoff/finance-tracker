@@ -33,6 +33,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    env:
+      IMAGE_NAME: ghcr.io/yungreezoff/finance-tracker
     steps:
       - uses: actions/checkout@v4
       - name: Log in to GHCR
@@ -46,4 +48,4 @@ jobs:
         with:
           context: ./server
           push: true
-          tags: ghcr.io/${{ github.repository }}:latest
+          tags: ${{ env.IMAGE_NAME }}:latest
