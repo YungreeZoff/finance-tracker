@@ -9,9 +9,228 @@
   <div id="swagger-ui"></div>
   <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
   <script>
+    const spec = {
+      openapi: "3.0.3",
+      info: {
+        title: "Finance Tracker API",
+        description: "Трекер личных финансов с бюджетами по категориям",
+        version: "1.0.0"
+      },
+      servers: [{ url: "http://localhost:3000" }],
+      paths: {
+        "/api/health": {
+          get: {
+            summary: "Проверка состояния сервера",
+            responses: {
+              "200": {
+                description: "OK",
+                content: {
+                  "application/json": {
+                    schema: { type: "object", properties: { status: { type: "string", example: "ok" } } }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/api/categories": {
+          get: {
+            summary: "Список категорий",
+            responses: {
+              "200": {
+                description: "Массив категорий",
+                content: {
+                  "application/json": {
+                    schema: { type: "array", items: { $ref: "#/components/schemas/Category" } }
+                  }
+                }
+              }
+            }
+          },
+          post: {
+            summary: "Создать категорию",
+            requestBody: {
+              required: true,
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    required: ["name"],
+                    properties: {
+                      name: { type: "string", example: "Продукты" },
+                      budget_limit: { type: "number", example: 5000 }
+                    }
+                  }
+                }
+              }
+            },
+            responses: {
+              "201": {
+                description: "Создано",
+                content: { "application/json": { schema: { $ref: "#/components/schemas/Category" } } }
+              },
+              "400": { description: "Некорректный запрос" },
+              "409": { description: "Категория с таким именем уже существует" }
+            }
+          }
+        },
+        "/api/categories/{id}": {
+          put: {
+            summary: "Обновить категорию",
+            parameters: [{ in: "path", name: "id", required: true, schema: { type: "integer" } }],
+            requestBody: {
+              required: true,
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      name: { type: "string" },
+                      budget_limit: { type: "number" }
+                    }
+                  }
+                }
+              }
+            },
+            responses: {
+              "200": {
+                description: "Обновлено",
+                content: { "application/json": { schema: { $ref: "#/components/schemas/Category" } } }
+              },
+              "404": { description: "Категория не найдена" }
+            }
+          },
+          delete: {
+            summary: "Удалить категорию",
+            parameters: [{ in: "path", name: "id", required: true, schema: { type: "integer" } }],
+            responses: {
+              "204": { description: "Удалено" },
+              "404": { description: "Категория не найдена" }
+            }
+          }
+        },
+        "/api/transactions": {
+          get: {
+            summary: "Список транзакций",
+            parameters: [
+              { in: "query", name: "month", required: false, schema: { type: "string" }, description: "Месяц в формате YYYY-MM", example: "2026-12" }
+            ],
+            responses: {
+              "200": {
+                description: "Массив транзакций",
+                content: {
+                  "application/json": {
+                    schema: { type: "array", items: { $ref: "#/components/schemas/Transaction" } }
+                  }
+                }
+              }
+            }
+          },
+          post: {
+            summary: "Добавить транзакцию",
+            requestBody: {
+              required: true,
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    required: ["category_id", "amount", "type", "date"],
+                    properties: {
+                      category_id: { type: "integer", example: 1 },
+                      amount: { type: "number", example: 1500 },
+                      type: { type: "string", enum: ["income", "expense"], example: "expense" },
+                      date: { type: "string", format: "date", example: "2026-12-05" },
+                      note: { type: "string", example: "магазин" }
+                    }
+                  }
+                }
+              }
+            },
+            responses: {
+              "201": {
+                description: "Создано",
+                content: { "application/json": { schema: { $ref: "#/components/schemas/Transaction" } } }
+              },
+              "400": { description: "Некорректный запрос" },
+              "404": { description: "Категория не найдена" }
+            }
+          }
+        },
+        "/api/transactions/{id}": {
+          delete: {
+            summary: "Удалить транзакцию",
+            parameters: [{ in: "path", name: "id", required: true, schema: { type: "integer" } }],
+            responses: {
+              "204": { description: "Удалено" },
+              "404": { description: "Транзакция не найдена" }
+            }
+          }
+        },
+        "/api/stats": {
+          get: {
+            summary: "Статистика расходов и бюджетов за месяц",
+            parameters: [
+              { in: "query", name: "month", required: true, schema: { type: "string" }, description: "Месяц в формате YYYY-MM", example: "2026-12" }
+            ],
+            responses: {
+              "200": {
+                description: "Статистика по категориям",
+                content: {
+                  "application/json": {
+                    schema: {
+                      type: "object",
+                      properties: {
+                        month: { type: "string" },
+                        categories: { type: "array", items: { $ref: "#/components/schemas/StatsItem" } }
+                      }
+                    }
+                  }
+                }
+              },
+              "400": { description: "Параметр month обязателен" }
+            }
+          }
+        }
+      },
+      components: {
+        schemas: {
+          Category: {
+            type: "object",
+            properties: {
+              id: { type: "integer" },
+              name: { type: "string" },
+              budget_limit: { type: "number" }
+            }
+          },
+          Transaction: {
+            type: "object",
+            properties: {
+              id: { type: "integer" },
+              category_id: { type: "integer" },
+              amount: { type: "number" },
+              type: { type: "string", enum: ["income", "expense"] },
+              date: { type: "string" },
+              note: { type: "string" }
+            }
+          },
+          StatsItem: {
+            type: "object",
+            properties: {
+              category_id: { type: "integer" },
+              name: { type: "string" },
+              budget_limit: { type: "number" },
+              spent: { type: "number" },
+              income: { type: "number" },
+              remaining: { type: "number" },
+              over_budget: { type: "boolean" }
+            }
+          }
+        }
+      }
+    };
     window.onload = () => {
       window.ui = SwaggerUIBundle({
-        url: './openapi.yaml',
+        spec: spec,
         dom_id: '#swagger-ui',
         presets: [SwaggerUIBundle.presets.apis],
         layout: 'BaseLayout'
