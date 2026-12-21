@@ -43,24 +43,45 @@ describe('categories', () => {
 });
 
 describe('transactions and stats', () => {
-  test('adds expense and computes stats for month', async () => {
+  test('computes savings balance: income increases, expense decreases', async () => {
     const c = await request(app).post('/api/categories')
-      .send({ name: 'Еда', budget_limit: 3000 });
+      .send({ name: 'Отпуск', budget_limit: 50000 });
     const catId = c.body.id;
 
     await request(app).post('/api/transactions').send({
-      category_id: catId, amount: 1500, type: 'expense', date: '2026-12-05', note: 'магазин'
+      category_id: catId, amount: 3000, type: 'income', date: '2026-12-01', note: 'премия'
     });
     await request(app).post('/api/transactions').send({
-      category_id: catId, amount: 2000, type: 'expense', date: '2026-12-10', note: 'кафе'
+      category_id: catId, amount: 1000, type: 'expense', date: '2026-12-02', note: 'ремонт'
     });
 
     const stats = await request(app).get('/api/stats?month=2026-12');
     expect(stats.statusCode).toBe(200);
     const cat = stats.body.categories.find(x => x.category_id === catId);
-    expect(cat.spent).toBe(3500);
-    expect(cat.remaining).toBe(-500);
-    expect(cat.over_budget).toBe(true);
+    expect(cat.target).toBe(50000);
+    expect(cat.income).toBe(3000);
+    expect(cat.spent).toBe(1000);
+    expect(cat.balance).toBe(2000);
+    expect(cat.remaining).toBe(48000);
+    expect(cat.reached).toBe(false);
+    expect(cat.progress).toBe(4);
+  });
+
+  test('goal reached when income covers target', async () => {
+    const c = await request(app).post('/api/categories')
+      .send({ name: 'Отпуск', budget_limit: 1000 });
+    const catId = c.body.id;
+
+    await request(app).post('/api/transactions').send({
+      category_id: catId, amount: 1200, type: 'income', date: '2026-12-01'
+    });
+
+    const stats = await request(app).get('/api/stats?month=2026-12');
+    const cat = stats.body.categories.find(x => x.category_id === catId);
+    expect(cat.balance).toBe(1200);
+    expect(cat.remaining).toBe(-200);
+    expect(cat.reached).toBe(true);
+    expect(cat.progress).toBe(100);
   });
 
   test('transaction for missing category returns 404', async () => {

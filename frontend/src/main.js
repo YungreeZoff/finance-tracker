@@ -1,5 +1,5 @@
 import './style.css';
-import { api, getServerUrl, setServerUrl, clearServerUrl, formatMoney, calcRemaining } from './api.js';
+import { api, getServerUrl, setServerUrl, clearServerUrl, formatMoney } from './api.js';
 
 const app = document.getElementById('app');
 
@@ -40,12 +40,12 @@ async function renderMain() {
         <span>Сервер: <b>${getServerUrl()}</b></span>
         <button id="change-server">Сменить сервер</button>
       </div>
-      <h2>Категории и бюджеты за ${currentMonth()}</h2>
+      <h2>Цели накоплений за ${currentMonth()}</h2>
       <div id="stats"></div>
-      <h2>Добавить категорию</h2>
+      <h2>Добавить цель</h2>
       <div class="row">
         <div class="field"><label>Название</label><input id="cat-name" /></div>
-        <div class="field"><label>Лимит</label><input id="cat-limit" type="number" /></div>
+        <div class="field"><label>Цель (сумма накопления)</label><input id="cat-limit" type="number" /></div>
         <button id="add-cat">Добавить</button>
       </div>
       <h2>Добавить транзакцию</h2>
@@ -111,15 +111,25 @@ async function refresh() {
   if (el) {
     el.innerHTML = `
       <table>
-        <thead><tr><th>Категория</th><th>Лимит</th><th>Расход</th><th>Остаток</th><th>Статус</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Цель</th>
+            <th>Доходы</th>
+            <th>Расходы</th>
+            <th>Накоплено</th>
+            <th>Осталось до цели</th>
+            <th>Прогресс</th>
+          </tr>
+        </thead>
         <tbody>
           ${stats.categories.map(c => `
             <tr>
-              <td>${c.name}</td>
-              <td>${formatMoney(c.budget_limit)}</td>
+              <td>${c.name} (${formatMoney(c.target)})</td>
+              <td>${formatMoney(c.income)}</td>
               <td>${formatMoney(c.spent)}</td>
-              <td>${formatMoney(calcRemaining(c.budget_limit, c.spent))}</td>
-              <td class="${c.over_budget ? 'over' : 'ok'}">${c.over_budget ? 'Превышение' : 'В норме'}</td>
+              <td class="${c.balance < 0 ? 'over' : 'ok'}">${formatMoney(c.balance)}</td>
+              <td>${formatMoney(c.remaining)}</td>
+              <td>${c.reached ? '✅ Цель достигнута' : c.progress + '%'}</td>
             </tr>
           `).join('')}
         </tbody>
