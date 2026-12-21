@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'docs/**'
       - 'server/openapi.yaml'
-      - 'server/swagger/**'
       - '.github/workflows/pages-docs.yml'
   workflow_dispatch:
 
@@ -26,14 +26,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare site
-        run: |
-          mkdir -p _site/swagger
-          cp server/openapi.yaml _site/openapi.yaml
-          cp server/swagger/index.html _site/swagger/index.html
+      - name: Sync openapi into docs
+        run: cp server/openapi.yaml docs/openapi.yaml
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: docs
       - id: deployment
         uses: actions/deploy-pages@v4
